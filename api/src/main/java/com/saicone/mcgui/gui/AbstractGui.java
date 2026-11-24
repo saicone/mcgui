@@ -23,6 +23,7 @@
  */
 package com.saicone.mcgui.gui;
 
+import com.saicone.mcgui.listener.InventoryInputBroker;
 import com.saicone.mcgui.session.GuiHolder;
 import com.saicone.mcgui.session.GuiSession;
 import com.saicone.mcgui.item.GuiItem;
@@ -45,7 +46,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-public abstract class AbstractGui implements Gui {
+public abstract class AbstractGui implements Gui, InventoryInputBroker {
 
     protected final InventoryType type;
     protected final Map<Integer, GuiItem> items;
@@ -191,19 +192,8 @@ public abstract class AbstractGui implements Gui {
         });
     }
 
-    public void execute(@NotNull GuiSession session, @NotNull InventoryCloseEvent event) {
-        execute(session.holder(), event);
-    }
-
-    public void execute(@NotNull GuiSession session, @NotNull InventoryClickEvent event) {
-        execute(session.holder(), event);
-    }
-
-    public void execute(@NotNull GuiSession session, @NotNull InventoryDragEvent event) {
-        execute(session.holder(), event);
-    }
-
-    public void execute(@NotNull GuiHolder holder, @NotNull InventoryCloseEvent event) {
+    @Override
+    public void onInputClose(@NotNull GuiHolder holder, @NotNull InventoryCloseEvent event) {
         final GuiSession session = holder.session();
         session.sync(() -> {
             if (holder.meta() != null && holder.meta().isSilentClose()) {
@@ -217,7 +207,8 @@ public abstract class AbstractGui implements Gui {
         });
     }
 
-    public void execute(@NotNull GuiHolder holder, @NotNull InventoryClickEvent event) {
+    @Override
+    public void onInputClick(@NotNull GuiHolder holder, @NotNull InventoryClickEvent event) {
         final GuiSession session = holder.session();
         session.sync(() -> {
             if (has(Flag.READ_ONLY) && (!(event.getClickedInventory() instanceof PlayerInventory) || event.isShiftClick())) {
@@ -232,7 +223,8 @@ public abstract class AbstractGui implements Gui {
         });
     }
 
-    public void execute(@NotNull GuiHolder holder, @NotNull InventoryDragEvent event) {
+    @Override
+    public void onInputDrag(@NotNull GuiHolder holder, @NotNull InventoryDragEvent event) {
         final GuiSession session = holder.session();
         session.sync(() -> {
             if (has(Flag.READ_ONLY)) {

@@ -23,12 +23,10 @@
  */
 package com.saicone.mcgui.gui;
 
-import com.saicone.mcgui.GuiListener;
-import com.saicone.mcgui.session.AbstractGuiSession;
 import com.saicone.mcgui.session.GuiSession;
 import com.saicone.mcgui.gui.impl.GuiBuilderImpl;
 import com.saicone.mcgui.item.GuiItem;
-import com.saicone.mcgui.util.PluginSource;
+import com.saicone.mcgui.session.GuiSessionRegistry;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -41,10 +39,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.Iterator;
-import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -92,7 +87,7 @@ public interface Gui {
 
     @NotNull
     default GuiSession open(@NotNull Player player, @NotNull Consumer<GuiSession> initialization) {
-        final GuiSession session = Registry.get(player);
+        final GuiSession session = GuiSessionRegistry.instance().get(player);
         open(session, initialization);
         return session;
     }
@@ -259,28 +254,5 @@ public interface Gui {
 
         @NotNull
         Gui build();
-    }
-
-    final class Registry {
-
-        static {
-            GuiListener.INSTANCE.registerEvents(PluginSource.unchecked());
-        }
-
-        private static final Map<UUID, GuiSession> SESSIONS = new ConcurrentHashMap<>();
-
-        @NotNull
-        public static GuiSession get(@NotNull Player player) {
-            return SESSIONS.computeIfAbsent(player.getUniqueId(), uuid -> new AbstractGuiSession(player) { });
-        }
-
-        @Nullable
-        public static GuiSession getOrNull(@NotNull Player player) {
-            return SESSIONS.get(player.getUniqueId());
-        }
-
-        public static void remove(@NotNull Player player) {
-            SESSIONS.remove(player.getUniqueId());
-        }
     }
 }

@@ -26,6 +26,7 @@ package com.saicone.mcgui.session;
 import com.saicone.mcgui.gui.AbstractGui;
 import com.saicone.mcgui.gui.Gui;
 import com.saicone.mcgui.gui.LayoutGui;
+import com.saicone.mcgui.listener.InventoryInputBroker;
 import com.saicone.mcgui.util.Audiences;
 import com.saicone.mcgui.util.PAPI;
 import me.clip.placeholderapi.PlaceholderAPI;
@@ -147,8 +148,8 @@ public interface GuiSession {
             if (send) {
                 viewer().closeInventory();
             } else if (holder() != null && view().getTopInventory().getHolder() == holder()) {
-                if (holder().gui() instanceof AbstractGui gui) {
-                    gui.execute(this, new InventoryCloseEvent(viewer().getOpenInventory()));
+                if (holder().gui() instanceof InventoryInputBroker broker) {
+                    broker.onInputClose(this, new InventoryCloseEvent(viewer().getOpenInventory()));
                 }
             }
         });
@@ -190,16 +191,4 @@ public interface GuiSession {
             }
         });
     }
-
-    void listenPlainChat(@NotNull Consumer<String> consumer);
-
-    void listenDecoratedChat(@NotNull Consumer<Component> consumer);
-
-    boolean consumePlainText(@NotNull String input);
-
-    boolean consumePlainText(@NotNull Component input);
-
-    boolean consumeDecoratedText(@NotNull String input);
-
-    boolean consumeDecoratedText(@NotNull Component input);
 }

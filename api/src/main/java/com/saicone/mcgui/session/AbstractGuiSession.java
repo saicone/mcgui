@@ -25,6 +25,7 @@
 package com.saicone.mcgui.session;
 
 import com.saicone.mcgui.gui.Gui;
+import com.saicone.mcgui.listener.ChatInputBroker;
 import com.saicone.mcgui.util.Lazy;
 import com.saicone.mcgui.util.PluginSource;
 import net.kyori.adventure.text.Component;
@@ -39,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
-public class AbstractGuiSession implements GuiSession {
+public class AbstractGuiSession implements GuiSession, ChatInputBroker {
 
     private static final Lazy<Boolean> MULTITHREADING = Lazy.init(() -> {
         try {
