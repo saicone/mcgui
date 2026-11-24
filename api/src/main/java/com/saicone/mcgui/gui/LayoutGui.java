@@ -24,6 +24,7 @@
 package com.saicone.mcgui.gui;
 
 import com.saicone.mcgui.item.GuiItem;
+import com.saicone.mcgui.session.GuiHolder;
 import com.saicone.mcgui.session.GuiSession;
 import com.saicone.mcgui.util.InventoryCreator;
 import net.kyori.adventure.text.Component;
@@ -56,8 +57,8 @@ public abstract class LayoutGui extends AbstractGui {
     }
 
     @Override
-    public @Nullable GuiItem getItem(@NotNull GuiSession session, int slot) {
-        return super.getItem(session, meta(session).getId(slot));
+    public @Nullable GuiItem getItem(@NotNull GuiHolder holder, int slot) {
+        return super.getItem(holder, holder.<LayoutGui.Metadata>meta().getId(slot));
     }
 
     @Override
@@ -73,7 +74,7 @@ public abstract class LayoutGui extends AbstractGui {
         if (this.type == InventoryType.CHEST) {
             int slots = meta(session).getSlots();
             final int rows = (slots - 1) / 9 + 1;
-            return InventoryCreator.create(session, Math.min(rows * 9, 6 * 9), title);
+            return InventoryCreator.create(session.holder(), Math.min(rows * 9, 6 * 9), title);
         }
         return super.createInventory(session, title);
     }
@@ -117,14 +118,16 @@ public abstract class LayoutGui extends AbstractGui {
     }
 
     public void updateItems(@NotNull GuiSession session, @NotNull Iterator<Character> ids) {
-        while (ids.hasNext()) {
-            final char id = ids.next();
-            final GuiItem item = this.items.get((int) id);
-            if (item == null) {
-                continue;
+        session.sync(() -> {
+            while (ids.hasNext()) {
+                final char id = ids.next();
+                final GuiItem item = this.items.get((int) id);
+                if (item == null) {
+                    continue;
+                }
+                updateItem(session, id, item);
             }
-            updateItem(session, id, item);
-        }
+        });
     }
 
     protected void updateItem(@NotNull GuiSession session, char id, @NotNull GuiItem item) {

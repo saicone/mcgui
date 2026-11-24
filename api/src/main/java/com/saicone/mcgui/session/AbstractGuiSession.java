@@ -25,9 +25,12 @@
 package com.saicone.mcgui.session;
 
 import com.saicone.mcgui.gui.Gui;
+import com.saicone.mcgui.util.Lazy;
+import com.saicone.mcgui.util.PluginSource;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -37,6 +40,15 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 public class AbstractGuiSession implements GuiSession {
+
+    private static final Lazy<Boolean> MULTITHREADING = Lazy.init(() -> {
+        try {
+            Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    });
 
     private final Player viewer;
     private Player agent;
@@ -82,20 +94,35 @@ public class AbstractGuiSession implements GuiSession {
     }
 
     @Override
-    public void push(@NotNull Gui gui) {
-        if (this.holder != null && this.holder.gui().equals(gui)) {
-            // NOTE: I know, meta() is marked as @NotNull, so consider this check as internal code
-            if (this.holder.meta() == null) {
-                this.holder.setMeta(gui.createMetadata(this));
+    public void sync(@NotNull Runnable action) {
+        if (MULTITHREADING.get()) {
+            if (Bukkit.isOwnedByCurrentRegion(this.viewer)) {
+                action.run();
+            } else {
+                viewer.getScheduler().run(PluginSource.unchecked(), task -> action.run(), null);
             }
-            return;
+        } else {
+            GuiSession.super.sync(action);
         }
+    }
 
-        final GuiHolder latest = this.holder;
-        this.holder = new GuiHolder(gui, gui.createMetadata(this));
-        if (latest != null) {
-            this.deque.push(latest);
-        }
+    @Override
+    public void push(@NotNull Gui gui) {
+        sync(() -> {
+            if (this.holder != null && this.holder.gui().equals(gui)) {
+                // NOTE: I know, meta() is marked as @NotNull, so consider this check as internal code
+                if (this.holder.meta() == null) {
+                    this.holder.setMeta(gui.createMetadata(this));
+                }
+                return;
+            }
+
+            final GuiHolder latest = this.holder;
+            this.holder = new GuiHolder(this, gui, gui.createMetadata(this));
+            if (latest != null) {
+                this.deque.push(latest);
+            }
+        });
     }
 
     @Override

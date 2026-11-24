@@ -23,6 +23,7 @@
  */
 package com.saicone.mcgui.gui;
 
+import com.saicone.mcgui.session.GuiHolder;
 import com.saicone.mcgui.session.GuiSession;
 import com.saicone.mcgui.item.GuiItem;
 import com.saicone.mcgui.util.InventoryCreator;
@@ -95,6 +96,11 @@ public abstract class AbstractGui implements Gui {
 
     @Nullable
     public GuiItem getItem(@NotNull GuiSession session, int slot) {
+        return getItem(session.holder(), slot);
+    }
+
+    @Nullable
+    public GuiItem getItem(@NotNull GuiHolder holder, int slot) {
         return items.get(slot);
     }
 
@@ -118,41 +124,45 @@ public abstract class AbstractGui implements Gui {
 
     @Override
     public @NotNull Inventory createInventory(@NotNull GuiSession session, @Nullable Component title) {
-        return InventoryCreator.create(session, type, title);
+        return InventoryCreator.create(session.holder(), type, title);
     }
 
     @Override
     public void open(@NotNull GuiSession session, @NotNull Consumer<GuiSession> initialization) {
-        session.close(false);
+        session.sync(() -> {
+            session.close(false);
 
-        session.push(this);
-        initialization.accept(session);
-        update(session);
+            session.push(this);
+            initialization.accept(session);
+            update(session);
 
-        onPreOpen(session);
-        session.openCurrentInventory();
-        onOpen(session);
+            onPreOpen(session);
+            session.openCurrentInventory();
+            onOpen(session);
+        });
     }
 
     @Override
     public void update(@NotNull GuiSession session) {
-        final Metadata meta = meta(session);
+        session.sync(() -> {
+            final Metadata meta = meta(session);
 
-        final boolean update;
-        final Inventory inventory;
-        if (meta.updateInventory()) {
-            update = true;
-            inventory = createInventory(session, meta.getTitle());
-        } else {
-            update = false;
-            inventory = session.getInventory();
-        }
+            final boolean update;
+            final Inventory inventory;
+            if (meta.updateInventory()) {
+                update = true;
+                inventory = createInventory(session, meta.getTitle());
+            } else {
+                update = false;
+                inventory = session.getInventory();
+            }
 
-        update(session, inventory);
+            update(session, inventory);
 
-        if (update) {
-            session.holder().setInventory(inventory);
-        }
+            if (update) {
+                session.holder().setInventory(inventory);
+            }
+        });
     }
 
     protected void update(@NotNull GuiSession session, @NotNull Inventory inventory) {
@@ -166,46 +176,73 @@ public abstract class AbstractGui implements Gui {
 
     @Override
     public void updateSlots(@NotNull GuiSession session, @NotNull Iterator<Integer> slots) {
-        while (slots.hasNext()) {
-            final int slot = slots.next();
-            if (slot >= session.getInventory().getSize()) {
-                continue;
+        session.sync(() -> {
+            while (slots.hasNext()) {
+                final int slot = slots.next();
+                if (slot >= session.getInventory().getSize()) {
+                    continue;
+                }
+                final GuiItem item = getItem(session, slot);
+                if (item == null) {
+                    continue;
+                }
+                session.getInventory().setItem(slot, item.display(session, slot));
             }
-            final GuiItem item = getItem(session, slot);
-            if (item == null) {
-                continue;
-            }
-            session.getInventory().setItem(slot, item.display(session, slot));
-        }
+        });
     }
 
     public void execute(@NotNull GuiSession session, @NotNull InventoryCloseEvent event) {
-        if (session.viewer().getUniqueId().equals(event.getPlayer().getUniqueId())) {
-            onClose(session, event);
-            session.holder().setMeta(null);
-        }
+        execute(session.holder(), event);
     }
 
     public void execute(@NotNull GuiSession session, @NotNull InventoryClickEvent event) {
-        if (has(Flag.READ_ONLY) && (!(event.getClickedInventory() instanceof PlayerInventory) || event.isShiftClick())) {
-            event.setCancelled(true);
-        }
-        onPreClick(session, event);
-        final GuiItem item = getItem(session, event.getRawSlot());
-        if (item != null) {
-            item.onClick(session, event);
-        }
-        onClick(session, event);
+        execute(session.holder(), event);
     }
 
     public void execute(@NotNull GuiSession session, @NotNull InventoryDragEvent event) {
-        if (has(Flag.READ_ONLY)) {
-            for (int slot : event.getRawSlots()) {
-                if (slot < session.getInventory().getSize()) {
-                    event.setCancelled(true);
-                    break;
+        execute(session.holder(), event);
+    }
+
+    public void execute(@NotNull GuiHolder holder, @NotNull InventoryCloseEvent event) {
+        final GuiSession session = holder.session();
+        session.sync(() -> {
+            if (holder.meta() != null && holder.meta().isSilentClose()) {
+                holder.meta().setSilentClose(false);
+                return;
+            }
+            if (session.viewer().getUniqueId().equals(event.getPlayer().getUniqueId())) {
+                onClose(session, event);
+                holder.setMeta(null);
+            }
+        });
+    }
+
+    public void execute(@NotNull GuiHolder holder, @NotNull InventoryClickEvent event) {
+        final GuiSession session = holder.session();
+        session.sync(() -> {
+            if (has(Flag.READ_ONLY) && (!(event.getClickedInventory() instanceof PlayerInventory) || event.isShiftClick())) {
+                event.setCancelled(true);
+            }
+            onPreClick(session, event);
+            final GuiItem item = getItem(holder, event.getRawSlot());
+            if (item != null) {
+                item.onClick(session, event);
+            }
+            onClick(session, event);
+        });
+    }
+
+    public void execute(@NotNull GuiHolder holder, @NotNull InventoryDragEvent event) {
+        final GuiSession session = holder.session();
+        session.sync(() -> {
+            if (has(Flag.READ_ONLY)) {
+                for (int slot : event.getRawSlots()) {
+                    if (slot < holder.inventory().getSize()) {
+                        event.setCancelled(true);
+                        break;
+                    }
                 }
             }
-        }
+        });
     }
 }

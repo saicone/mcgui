@@ -30,13 +30,14 @@ import com.saicone.mcgui.util.PluginSource;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 
-public class GuiHolder {
+public class GuiHolder implements InventoryHolder {
 
     private static final Lazy<Boolean> MULTITHREADING = Lazy.init(() -> {
         try {
@@ -47,13 +48,20 @@ public class GuiHolder {
         }
     });
 
+    private final GuiSession session;
     protected Gui gui;
     protected Gui.Metadata meta;
     protected Inventory inventory;
 
-    public GuiHolder(@NotNull Gui gui, @NotNull Gui.Metadata meta) {
+    public GuiHolder(@NotNull GuiSession session, @NotNull Gui gui, @NotNull Gui.Metadata meta) {
+        this.session = session;
         this.gui = gui;
         this.meta = meta;
+    }
+
+    @NotNull
+    public GuiSession session() {
+        return session;
     }
 
     @ApiStatus.Internal
@@ -78,50 +86,70 @@ public class GuiHolder {
         return inventory;
     }
 
+    @NotNull
+    @Override
+    public Inventory getInventory() {
+        return inventory;
+    }
+
     @ApiStatus.Internal
     public void setMeta(@Nullable Gui.Metadata meta) {
-        this.meta = meta;
+        session.sync(() -> {
+            this.meta = meta;
+        });
     }
 
     @ApiStatus.Internal
     public void setInventory(@NotNull Inventory inventory) {
-        final Inventory previous = this.inventory;
-        this.inventory = inventory;
+        session.sync(() -> {
+            final Inventory previous = this.inventory;
+            this.inventory = inventory;
 
-        // Update title for all viewers
-        if (previous != null) {
-            meta.setSilentClose(true);
-            try {
-                for (HumanEntity viewer : new ArrayList<>(previous.getViewers())) {
-                    openInventory(viewer, this.inventory);
+            // Update title for all viewers
+            if (previous != null) {
+                meta.setSilentClose(true);
+                try {
+                    for (HumanEntity viewer : new ArrayList<>(previous.getViewers())) {
+                        openInventory(viewer, this.inventory);
+                    }
+                } finally {
+                    meta.setSilentClose(false);
                 }
-            } finally {
-                meta.setSilentClose(false);
             }
-        }
+        });
     }
 
     public void open(@NotNull HumanEntity viewer) {
-        if (this.inventory != null) {
-            openInventory(viewer, this.inventory);
-        }
+        session.sync(() -> {
+            if (this.inventory != null) {
+                openInventory(viewer, this.inventory);
+            }
+        });
     }
 
     protected void openInventory(@NotNull HumanEntity viewer, @NotNull Inventory inventory) {
         if (MULTITHREADING.get()) {
-            viewer.getScheduler().run(PluginSource.unchecked(), task -> viewer.openInventory(inventory), null);
-        } else if (Bukkit.isPrimaryThread()) {
-            viewer.openInventory(inventory);
+            if (Bukkit.isOwnedByCurrentRegion(viewer)) {
+                viewer.openInventory(inventory);
+            } else {
+                viewer.getScheduler().run(PluginSource.unchecked(), task -> viewer.openInventory(inventory), null);
+            }
         } else {
-            Bukkit.getScheduler().runTask(PluginSource.unchecked(), () -> viewer.openInventory(inventory));
+            if (Bukkit.isPrimaryThread()) {
+                viewer.openInventory(inventory);
+            } else {
+                Bukkit.getScheduler().runTask(PluginSource.unchecked(), () -> viewer.openInventory(inventory));
+            }
         }
     }
 
     public void close() {
-        if (this.inventory != null) {
-            for (HumanEntity viewer : new ArrayList<>(this.inventory.getViewers())) {
-                viewer.closeInventory();
+        session.sync(() -> {
+            if (this.inventory != null) {
+                for (HumanEntity viewer : new ArrayList<>(this.inventory.getViewers())) {
+                    viewer.closeInventory();
+                }
             }
-        }
+        });
     }
 }

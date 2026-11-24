@@ -35,7 +35,6 @@ import net.kyori.adventure.text.TextComponent;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -44,7 +43,7 @@ import org.jetbrains.annotations.UnknownNullability;
 
 import java.util.function.Consumer;
 
-public interface GuiSession extends InventoryHolder {
+public interface GuiSession {
 
     @NotNull
     Player viewer();
@@ -88,11 +87,16 @@ public interface GuiSession extends InventoryHolder {
         return holder().meta();
     }
 
-    @Override
     @NotNull
     @ApiStatus.Internal
     default Inventory getInventory() {
         return holder().inventory();
+    }
+
+    default void sync(@NotNull Runnable action) {
+        synchronized (this) {
+            action.run();
+        }
     }
 
     @NotNull
@@ -129,7 +133,9 @@ public interface GuiSession extends InventoryHolder {
     void push(@NotNull Gui gui);
 
     default void openCurrentInventory() {
-        holder().open(viewer());
+        sync(() -> {
+            holder().open(viewer());
+        });
     }
 
     default void close() {
@@ -137,13 +143,15 @@ public interface GuiSession extends InventoryHolder {
     }
 
     default void close(boolean send) {
-        if (send) {
-            viewer().closeInventory();
-        } else if (view().getTopInventory().getHolder() == this) {
-            if (holder().gui() instanceof AbstractGui gui) {
-                gui.execute(this, new InventoryCloseEvent(viewer().getOpenInventory()));
+        sync(() -> {
+            if (send) {
+                viewer().closeInventory();
+            } else if (holder() != null && view().getTopInventory().getHolder() == holder()) {
+                if (holder().gui() instanceof AbstractGui gui) {
+                    gui.execute(this, new InventoryCloseEvent(viewer().getOpenInventory()));
+                }
             }
-        }
+        });
     }
 
     default void silentClose() {
@@ -151,26 +159,36 @@ public interface GuiSession extends InventoryHolder {
     }
 
     default void silentClose(boolean send) {
-        holder().meta().setSilentClose(true);
-        close(send);
+        sync(() -> {
+            holder().meta().setSilentClose(true);
+            close(send);
+        });
     }
 
     default void update() {
-        holder().gui().update(this);
+        sync(() -> {
+            holder().gui().update(this);
+        });
     }
 
     default void updateTitle() {
-        holder().gui().updateTitle(this);
+        sync(() -> {
+            holder().gui().updateTitle(this);
+        });
     }
 
     default void updateSlots(int... slots) {
-        holder().gui().updateSlots(this, slots);
+        sync(() -> {
+            holder().gui().updateSlots(this, slots);
+        });
     }
 
     default void updateItems(char... ids) {
-        if (holder().gui() instanceof LayoutGui gui) {
-            gui.updateItems(this, ids);
-        }
+        sync(() -> {
+            if (holder().gui() instanceof LayoutGui gui) {
+                gui.updateItems(this, ids);
+            }
+        });
     }
 
     void listenPlainChat(@NotNull Consumer<String> consumer);

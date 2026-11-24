@@ -50,6 +50,6 @@ public abstract class SimpleGui extends AbstractGui {
     @Override
     public @NotNull Inventory createInventory(@NotNull GuiSession session, @Nullable Component title) {
         final int rows = (getSize(session) - 1) / 9 + 1;
-        return InventoryCreator.create(session, Math.min(rows * 9, 6 * 9), title);
+        return InventoryCreator.create(session.holder(), Math.min(rows * 9, 6 * 9), title);
     }
 }

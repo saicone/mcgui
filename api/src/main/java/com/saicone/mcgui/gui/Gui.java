@@ -40,11 +40,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -106,15 +106,17 @@ public interface Gui {
     void update(@NotNull GuiSession session);
 
     default void updateTitle(@NotNull GuiSession session) {
-        final Metadata meta = meta(session);
-        if (meta.updateTitle()) {
-            final Inventory sessionInventory = session.getInventory();
-            final Inventory inventory = createInventory(session, meta.getTitle());
-            for (int slot = 0; slot < inventory.getSize() && slot < sessionInventory.getSize(); slot++) {
-                inventory.setItem(slot, sessionInventory.getItem(slot));
+        session.sync(() -> {
+            final Metadata meta = meta(session);
+            if (meta.updateTitle()) {
+                final Inventory sessionInventory = session.getInventory();
+                final Inventory inventory = createInventory(session, meta.getTitle());
+                for (int slot = 0; slot < inventory.getSize() && slot < sessionInventory.getSize(); slot++) {
+                    inventory.setItem(slot, sessionInventory.getItem(slot));
+                }
+                session.holder().setInventory(inventory);
             }
-            session.holder().setInventory(inventory);
-        }
+        });
     }
 
     default void updateSlots(@NotNull GuiSession session, int[] slots) {
@@ -265,16 +267,11 @@ public interface Gui {
             GuiListener.INSTANCE.registerEvents(PluginSource.unchecked());
         }
 
-        private static final Map<UUID, GuiSession> SESSIONS = new HashMap<>();
+        private static final Map<UUID, GuiSession> SESSIONS = new ConcurrentHashMap<>();
 
         @NotNull
         public static GuiSession get(@NotNull Player player) {
-            GuiSession session = SESSIONS.get(player.getUniqueId());
-            if (session == null) {
-                session = new AbstractGuiSession(player) { };
-                SESSIONS.put(player.getUniqueId(), session);
-            }
-            return session;
+            return SESSIONS.computeIfAbsent(player.getUniqueId(), uuid -> new AbstractGuiSession(player) { });
         }
 
         @Nullable
