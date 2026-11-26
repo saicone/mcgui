@@ -190,42 +190,48 @@ public abstract class LayoutGui extends AbstractGui {
                 public @NotNull Iterator<Integer> iterator() {
                     return new Iterator<Integer>() {
 
-                        private int rowIndex = 0;
-                        private int columnIndex = 0;
+                        private final String[] layout = Metadata.this.getLayout();
+                        private int lastRowIndex = 0;
+                        private int lastColumnIndex = 0;
+                        private int currentIndex = 0;
+
                         private Integer found;
 
                         @Override
                         public boolean hasNext() {
-                            if (found != null) {
+                            if (this.found != null) {
                                 return true;
                             }
-                            for (; this.rowIndex < Metadata.this.getLayout().length; this.rowIndex++) {
-                                final String row = Metadata.this.getLayout()[this.rowIndex];
-                                final int column = row.indexOf(id, this.columnIndex);
-                                if (column >= 0) {
-                                    final int foundRow = this.rowIndex;
-                                    if (column + 1 >= row.length()) {
-                                        this.rowIndex++;
-                                        this.columnIndex = 0;
-                                    } else {
-                                        this.columnIndex = column + 1;
+
+                            for (int rowIndex = this.lastRowIndex; rowIndex < this.layout.length; rowIndex++) {
+                                final String row = this.layout[rowIndex];
+                                for (int columnIndex = this.lastColumnIndex; columnIndex < row.length(); columnIndex++) {
+                                    final char column = row.charAt(columnIndex);
+                                    if (column == id) {
+                                        this.found = this.currentIndex;
                                     }
-                                    this.found = column + foundRow * 9;
-                                    return true;
-                                } else {
-                                    this.columnIndex = 0;
+
+                                    this.lastColumnIndex++;
+                                    this.currentIndex++;
+
+                                    if (column == id) {
+                                        return true;
+                                    }
                                 }
+                                this.lastColumnIndex = 0;
+                                this.lastRowIndex++;
                             }
+
                             return false;
                         }
 
                         @Override
                         public Integer next() {
-                            if (found == null) {
+                            if (this.found == null) {
                                 throw new NoSuchElementException();
                             }
-                            final Integer result = found;
-                            found = null;
+                            final Integer result = this.found;
+                            this.found = null;
                             return result;
                         }
                     };
@@ -258,19 +264,17 @@ public abstract class LayoutGui extends AbstractGui {
         }
 
         public char getId(int slot) {
-            if (slot < 0) {
-                return '\0';
+            int index = 0;
+            for (String row : this.getLayout()) {
+                for (int column = 0; column < row.length(); column++) {
+                    if (index == slot) {
+                        return row.charAt(column);
+                    }
+                    index++;
+                }
             }
-            final int i = slot / 9;
-            if (i >= this.getLayout().length) {
-                return '\0';
-            }
-            final String row = this.getLayout()[i];
-            final int column = slot % 9;
-            if (column >= row.length()) {
-                return '\0';
-            }
-            return row.charAt(column);
+
+            return '\0';
         }
 
         @NotNull
