@@ -23,7 +23,7 @@
  */
 package com.saicone.mcgui.gui;
 
-import com.saicone.mcgui.listener.InventoryInputBroker;
+import com.saicone.mcgui.input.InventoryInputBroker;
 import com.saicone.mcgui.session.GuiHolder;
 import com.saicone.mcgui.session.GuiSession;
 import com.saicone.mcgui.item.GuiItem;

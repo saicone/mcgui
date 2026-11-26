@@ -22,7 +22,7 @@
  * SOFTWARE.
  */
 
-package com.saicone.mcgui.listener;
+package com.saicone.mcgui.input;
 
 import com.saicone.mcgui.session.GuiSession;
 import com.saicone.mcgui.session.GuiSessionRegistry;
@@ -33,7 +33,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.jetbrains.annotations.ApiStatus;
 
+@ApiStatus.Internal
 public abstract class ChatInputListener implements Listener {
 
     public static final Lazy<ChatInputListener> INSTANCE = Lazy.init(() -> {
@@ -53,7 +55,7 @@ public abstract class ChatInputListener implements Listener {
         @EventHandler(priority = EventPriority.LOWEST)
         private void onPlainChat(AsyncChatDecorateEvent event) {
             final GuiSession session = GuiSessionRegistry.instance().getOrNull(event.player());
-            if (session instanceof ChatInputBroker broker && broker.consumePlainText(event.result())) {
+            if (session instanceof TextInputBroker broker && broker.accept(TextInput.RAW_CHAT, event.result())) {
                 event.setCancelled(true);
             }
         }
@@ -61,7 +63,7 @@ public abstract class ChatInputListener implements Listener {
         @EventHandler(priority = EventPriority.HIGHEST)
         private void onDecoratedChat(AsyncChatEvent event) {
             final GuiSession session = GuiSessionRegistry.instance().getOrNull(event.getPlayer());
-            if (session instanceof ChatInputBroker broker && broker.consumeDecoratedText(event.message())) {
+            if (session instanceof TextInputBroker broker && broker.accept(TextInput.CHAT, event.message())) {
                 event.setCancelled(true);
             }
         }
@@ -73,7 +75,7 @@ public abstract class ChatInputListener implements Listener {
         @EventHandler(priority = EventPriority.LOWEST)
         private void onPlainChat(AsyncPlayerChatEvent event) {
             final GuiSession session = GuiSessionRegistry.instance().getOrNull(event.getPlayer());
-            if (session instanceof ChatInputBroker broker && broker.consumePlainText(event.getMessage())) {
+            if (session instanceof TextInputBroker broker && broker.accept(TextInput.RAW_CHAT, event.getMessage())) {
                 event.setCancelled(true);
             }
         }
@@ -81,7 +83,7 @@ public abstract class ChatInputListener implements Listener {
         @EventHandler(priority = EventPriority.HIGHEST)
         private void onDecoratedChat(AsyncPlayerChatEvent event) {
             final GuiSession session = GuiSessionRegistry.instance().getOrNull(event.getPlayer());
-            if (session instanceof ChatInputBroker broker && broker.consumeDecoratedText(event.getMessage())) {
+            if (session instanceof TextInputBroker broker && broker.accept(TextInput.CHAT, event.getMessage())) {
                 event.setCancelled(true);
             }
         }

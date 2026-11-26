@@ -23,10 +23,9 @@
  */
 package com.saicone.mcgui.session;
 
-import com.saicone.mcgui.gui.AbstractGui;
 import com.saicone.mcgui.gui.Gui;
 import com.saicone.mcgui.gui.LayoutGui;
-import com.saicone.mcgui.listener.InventoryInputBroker;
+import com.saicone.mcgui.input.InventoryInputBroker;
 import com.saicone.mcgui.util.Audiences;
 import com.saicone.mcgui.util.PAPI;
 import me.clip.placeholderapi.PlaceholderAPI;
@@ -41,8 +40,6 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnknownNullability;
-
-import java.util.function.Consumer;
 
 public interface GuiSession {
 

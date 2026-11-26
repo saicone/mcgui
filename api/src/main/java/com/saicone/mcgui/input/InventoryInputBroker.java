@@ -22,24 +22,38 @@
  * SOFTWARE.
  */
 
-package com.saicone.mcgui.listener;
+package com.saicone.mcgui.input;
 
-import net.kyori.adventure.text.Component;
+import com.saicone.mcgui.session.GuiHolder;
+import com.saicone.mcgui.session.GuiSession;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.function.Consumer;
+public interface InventoryInputBroker {
 
-public interface ChatInputBroker {
+    default void onInputClose(@NotNull GuiSession session, @NotNull InventoryCloseEvent event) {
+        onInputClose(session.holder(), event);
+    }
 
-    void listenPlainChat(@NotNull Consumer<String> consumer);
+    default void onInputClose(@NotNull GuiHolder holder, @NotNull InventoryCloseEvent event) {
+        // empty default method
+    }
 
-    void listenDecoratedChat(@NotNull Consumer<Component> consumer);
+    default void onInputClick(@NotNull GuiSession session, @NotNull InventoryClickEvent event) {
+        onInputClick(session.holder(), event);
+    }
 
-    boolean consumePlainText(@NotNull String input);
+    default void onInputClick(@NotNull GuiHolder holder, @NotNull InventoryClickEvent event) {
+        // empty default method
+    }
 
-    boolean consumePlainText(@NotNull Component input);
+    default void onInputDrag(@NotNull GuiSession session, @NotNull InventoryDragEvent event) {
+        onInputDrag(session.holder(), event);
+    }
 
-    boolean consumeDecoratedText(@NotNull String input);
-
-    boolean consumeDecoratedText(@NotNull Component input);
+    default void onInputDrag(@NotNull GuiHolder holder, @NotNull InventoryDragEvent event) {
+        // empty default method
+    }
 }

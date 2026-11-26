@@ -22,7 +22,7 @@
  * SOFTWARE.
  */
 
-package com.saicone.mcgui.listener;
+package com.saicone.mcgui.input;
 
 import com.saicone.mcgui.session.GuiHolder;
 import com.saicone.mcgui.session.GuiSessionRegistry;
@@ -35,7 +35,9 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.InventoryHolder;
+import org.jetbrains.annotations.ApiStatus;
 
+@ApiStatus.Internal
 public final class InventoryInputListener implements Listener {
 
     public static final Lazy<InventoryInputListener> INSTANCE = Lazy.init(InventoryInputListener::new);

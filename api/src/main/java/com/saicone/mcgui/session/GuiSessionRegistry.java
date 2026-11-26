@@ -24,8 +24,8 @@
 
 package com.saicone.mcgui.session;
 
-import com.saicone.mcgui.listener.ChatInputListener;
-import com.saicone.mcgui.listener.InventoryInputListener;
+import com.saicone.mcgui.input.ChatInputListener;
+import com.saicone.mcgui.input.InventoryInputListener;
 import com.saicone.mcgui.util.Lazy;
 import com.saicone.mcgui.util.PluginSource;
 import org.bukkit.entity.Player;

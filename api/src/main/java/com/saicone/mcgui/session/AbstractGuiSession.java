@@ -25,22 +25,23 @@
 package com.saicone.mcgui.session;
 
 import com.saicone.mcgui.gui.Gui;
-import com.saicone.mcgui.listener.ChatInputBroker;
+import com.saicone.mcgui.input.TextInput;
+import com.saicone.mcgui.input.TextInputBroker;
 import com.saicone.mcgui.util.Lazy;
 import com.saicone.mcgui.util.PluginSource;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
-public class AbstractGuiSession implements GuiSession, ChatInputBroker {
+public class AbstractGuiSession implements GuiSession, TextInputBroker {
 
     private static final Lazy<Boolean> MULTITHREADING = Lazy.init(() -> {
         try {
@@ -57,8 +58,7 @@ public class AbstractGuiSession implements GuiSession, ChatInputBroker {
     private GuiHolder holder;
     private final GuiDeque deque = new GuiDeque();
 
-    private final AtomicReference<Consumer<String>> plainTextConsumer = new AtomicReference<>();
-    private final AtomicReference<Consumer<Component>> decoratedTextConsumer = new AtomicReference<>();
+    private final List<Map.Entry<Predicate<TextInput>, Consumer<Object>>> textListeners = new ArrayList<>();
 
     public AbstractGuiSession(@NotNull Player viewer) {
         this.viewer = viewer;
@@ -127,54 +127,19 @@ public class AbstractGuiSession implements GuiSession, ChatInputBroker {
     }
 
     @Override
-    public void listenPlainChat(@NotNull Consumer<String> consumer) {
-        this.plainTextConsumer.set(consumer);
-        silentClose();
+    public void listen(@NotNull Predicate<TextInput> predicate, @NotNull Consumer<Object> consumer) {
+        textListeners.add(Map.entry(predicate, consumer));
     }
 
     @Override
-    public void listenDecoratedChat(@NotNull Consumer<Component> consumer) {
-        this.decoratedTextConsumer.set(consumer);
-        silentClose();
-    }
-
-    @Override
-    public boolean consumePlainText(@NotNull String input) {
-        final Consumer<String> consumer = plainTextConsumer.getAndSet(null);
-        if (consumer != null) {
-            consumer.accept(input);
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean consumePlainText(@NotNull Component input) {
-        final Consumer<String> consumer = plainTextConsumer.getAndSet(null);
-        if (consumer != null) {
-            consumer.accept(PlainTextComponentSerializer.plainText().serialize(input));
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean consumeDecoratedText(@NotNull String input) {
-        final Consumer<Component> consumer = decoratedTextConsumer.getAndSet(null);
-        if (consumer != null) {
-            consumer.accept(LegacyComponentSerializer.legacySection().deserialize(input));
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean consumeDecoratedText(@NotNull Component input) {
-        final Consumer<Component> consumer = decoratedTextConsumer.getAndSet(null);
-        if (consumer != null) {
-            consumer.accept(input);
-            return true;
-        }
-        return false;
+    public boolean accept(@NotNull TextInput type, @NotNull Object input) {
+        return textListeners.removeIf(entry -> {
+            if (entry.getKey().test(type)) {
+                entry.getValue().accept(input);
+                return true;
+            } else {
+                return false;
+            }
+        });
     }
 }

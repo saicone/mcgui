@@ -22,38 +22,32 @@
  * SOFTWARE.
  */
 
-package com.saicone.mcgui.listener;
+package com.saicone.mcgui.input;
 
-import com.saicone.mcgui.session.GuiHolder;
-import com.saicone.mcgui.session.GuiSession;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.InventoryCloseEvent;
-import org.bukkit.event.inventory.InventoryDragEvent;
 import org.jetbrains.annotations.NotNull;
 
-public interface InventoryInputBroker {
+import java.util.function.Predicate;
 
-    default void onInputClose(@NotNull GuiSession session, @NotNull InventoryCloseEvent event) {
-        onInputClose(session.holder(), event);
+public enum TextInput {
+
+    OTHER,
+    RAW_CHAT,
+    CHAT,
+    ANVIL,
+    SIGN,
+    BOOK;
+
+    public static final Predicate<TextInput> ANY = type -> true;
+
+    private final Predicate<TextInput> predicate = type -> type == this;
+
+    @NotNull
+    public Predicate<TextInput> predicate() {
+        return predicate;
     }
 
-    default void onInputClose(@NotNull GuiHolder holder, @NotNull InventoryCloseEvent event) {
-        // empty default method
-    }
-
-    default void onInputClick(@NotNull GuiSession session, @NotNull InventoryClickEvent event) {
-        onInputClick(session.holder(), event);
-    }
-
-    default void onInputClick(@NotNull GuiHolder holder, @NotNull InventoryClickEvent event) {
-        // empty default method
-    }
-
-    default void onInputDrag(@NotNull GuiSession session, @NotNull InventoryDragEvent event) {
-        onInputDrag(session.holder(), event);
-    }
-
-    default void onInputDrag(@NotNull GuiHolder holder, @NotNull InventoryDragEvent event) {
-        // empty default method
+    @NotNull
+    public Predicate<TextInput> or(@NotNull TextInput other) {
+        return type -> type == this || type == other;
     }
 }
