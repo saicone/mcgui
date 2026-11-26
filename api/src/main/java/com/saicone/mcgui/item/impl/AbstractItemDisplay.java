@@ -63,7 +63,7 @@ public abstract class AbstractItemDisplay implements ItemDisplay {
 
     @Override
     public @NotNull ItemStack get(@NotNull GuiSession session) {
-        return get(session, this.item);
+        return get(session, this.item.clone());
     }
 
     @Override
