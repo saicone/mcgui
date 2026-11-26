@@ -34,7 +34,15 @@ subprojects {
         }
     }
 
+    repositories {
+        maven { url = uri('https://repo.papermc.io/repository/maven-public/') }
+    }
+
     dependencies {
+        compileOnly 'io.papermc.paper:paper-api:26.3.build.260-stable'
+        compileOnly 'net.kyori:adventure-api:4.26.1'
+        compileOnly 'net.kyori:adventure-platform-bukkit:4.4.1'
+
         compileOnly 'org.jetbrains:annotations:26.1.0'
 
         compileOnly fileTree(dir: 'libs', includes: ['*.jar'])
@@ -57,6 +65,11 @@ subprojects {
     javadoc {
         options {
             links 'https://docs.oracle.com/en/java/javase/25/docs/api/'
+            // paper
+            links 'https://jd.papermc.io/paper/26.2/'
+            // adventure
+            links 'https://jd.advntr.dev/api/4.26.1/'
+            links 'https://jd.advntr.dev/text-minimessage/4.26.1/'
             // annotations
             links 'https://javadoc.io/doc/org.jetbrains/annotations/26.1.0/'
         }

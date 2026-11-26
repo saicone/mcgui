@@ -38,7 +38,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
-public final class InventoryInputListener implements Listener {
+public final class InventoryInputListener implements InputListener, Listener {
 
     public static final Lazy<InventoryInputListener> INSTANCE = Lazy.init(InventoryInputListener::new);
 

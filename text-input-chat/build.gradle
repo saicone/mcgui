@@ -1,0 +1,5 @@
+description = 'MC Gui Text Input Chat'
+
+dependencies {
+    api project(':api')
+}

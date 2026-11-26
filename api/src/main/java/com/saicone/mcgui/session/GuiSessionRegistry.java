@@ -24,7 +24,7 @@
 
 package com.saicone.mcgui.session;
 
-import com.saicone.mcgui.input.ChatInputListener;
+import com.saicone.mcgui.input.InputListener;
 import com.saicone.mcgui.input.InventoryInputListener;
 import com.saicone.mcgui.util.Lazy;
 import com.saicone.mcgui.util.PluginSource;
@@ -36,18 +36,39 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 public class GuiSessionRegistry {
 
     public static final Lazy<GuiSessionRegistry> INSTANCE = Lazy.mutable(() -> {
         // Register default listeners
-        final Plugin plugin = PluginSource.unchecked();
-        plugin.getServer().getPluginManager().registerEvents(InventoryInputListener.INSTANCE.get(), plugin);
-        plugin.getServer().getPluginManager().registerEvents(ChatInputListener.INSTANCE.get(), plugin);
+        registerListeners();
 
         // Create new session registry
         return new GuiSessionRegistry();
     });
+
+    @SuppressWarnings("unchecked")
+    private static void registerListeners() {
+        final Plugin plugin = PluginSource.unchecked();
+
+        InventoryInputListener.INSTANCE.get().register(plugin);
+
+        final Consumer<String> register = name -> {
+            final Lazy<? extends InputListener> instance;
+            try {
+                final Class<?> clazz = Class.forName(name);
+                instance = (Lazy<? extends InputListener>) clazz.getDeclaredField("INSTANCE").get(null);
+            } catch (Throwable t) {
+                return;
+            }
+
+            final InputListener listener = instance.get();
+            listener.register(plugin);
+        };
+
+        register.accept("com.saicone.mcgui.input.ChatInputListener");
+    }
 
     @NotNull
     public static GuiSessionRegistry instance() {

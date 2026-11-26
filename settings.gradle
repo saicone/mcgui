@@ -1,3 +1,6 @@
 rootProject.name = 'mcgui'
 
-include 'api'
+include(
+        'api',
+        'text-input-chat'
+)

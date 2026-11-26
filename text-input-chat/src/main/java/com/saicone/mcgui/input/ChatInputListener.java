@@ -36,7 +36,7 @@ import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
-public abstract class ChatInputListener implements Listener {
+public abstract class ChatInputListener implements InputListener, Listener {
 
     public static final Lazy<ChatInputListener> INSTANCE = Lazy.init(() -> {
         try {

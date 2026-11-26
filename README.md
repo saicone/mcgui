@@ -32,6 +32,7 @@ How to implement mcgui dependency in your project.
 
 This dependency contains the following artifacts:
 * `mcgui-api` - API ready-to-use for your project, contains all the necessary classes to create GUIs.
+* `mcgui-text-input-chat` - Module to process `TextInput.CHAT` and `TextInput.RAW_CHAT`.
 
 build.gradle
 ```groovy
@@ -85,4 +86,4 @@ pom.xml
 * title computation based on metadata (ideal for textured guis using glyphs)
 * global actions
 * per slot actions
-* built-in chat text input support (compatible with plugins that parse emojis in chat)
+* built-in text input support (compatible with plugins that parse emojis in chat)
