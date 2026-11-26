@@ -55,7 +55,7 @@ public abstract class KeyInput {
     private static final AtomicBoolean BOOT = new AtomicBoolean(false);
 
     private static void boot() {
-        if (BOOT.compareAndExchange(false, true)) {
+        if (BOOT.compareAndSet(false, true)) {
             final KeyInput[] keys = new KeyInput[] {
                     Click.PICKUP_LEFT,
                     Shift.LEFT,
