@@ -120,7 +120,7 @@ public abstract class PageableGuiItem<E> implements GuiItem {
 
     @Override
     public void onClick(@NotNull GuiSession session, @NotNull InventoryClickEvent event) {
-        final E element = getGrid().element(this, session, event.getSlot());
+        final E element = getGrid().element(this, session, event.getRawSlot());
         if (element == null) {
             return;
         }

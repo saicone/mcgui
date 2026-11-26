@@ -66,7 +66,7 @@ public abstract class VariantGuiItem implements GuiItem {
 
     @Override
     public void onClick(@NotNull GuiSession session, @NotNull InventoryClickEvent event) {
-        final GuiItem item = get(session, event.getSlot());
+        final GuiItem item = get(session, event.getRawSlot());
         if (item == null) {
             return;
         }
