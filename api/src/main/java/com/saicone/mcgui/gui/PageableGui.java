@@ -32,7 +32,6 @@ import org.jetbrains.annotations.NotNull;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
 public abstract class PageableGui extends LayoutGui {
@@ -55,37 +54,25 @@ public abstract class PageableGui extends LayoutGui {
         return session.meta();
     }
 
+    public int maxPage(@NotNull GuiSession session) {
+        return Integer.MAX_VALUE;
+    }
+
     protected void nextPageItem(char id, @NotNull GuiItem item) {
         nextPageItem(id, item, item);
     }
 
     protected void nextPageItem(char id, @NotNull GuiItem active, @NotNull GuiItem inactive) {
-        nextPageItem(id, active, inactive, session -> true);
-    }
-
-    protected void nextPageItem(char id, @NotNull GuiItem item, int maxPage) {
-        nextPageItem(id, item, item, maxPage);
-    }
-
-    protected void nextPageItem(char id, @NotNull GuiItem active, @NotNull GuiItem inactive, int maxPage) {
-        nextPageItem(id, active, inactive, session -> {
-            final PageableGui.Metadata metadata = session.meta();
-
-            return maxPage > metadata.getPage() + 1;
-        });
-    }
-
-    protected void nextPageItem(char id, @NotNull GuiItem item, @NotNull Predicate<GuiSession> predicate) {
-        nextPageItem(id, item, item, predicate);
-    }
-
-    protected void nextPageItem(char id, @NotNull GuiItem active, @NotNull GuiItem inactive, @NotNull Predicate<GuiSession> predicate) {
         final GuiItem itemA = active.executes((session, event) -> {
             session.<PageableGui.Metadata>meta().setPage(page -> page + 1);
             session.update();
         });
 
-        item((int) id, VariantGuiItem.valueOf(predicate, itemA, inactive));
+        item((int) id, VariantGuiItem.valueOf(session -> {
+            final PageableGui.Metadata metadata = session.meta();
+
+            return metadata.getPage() < metadata.getMaxPage();
+        }, itemA, inactive));
     }
 
     protected void previousPageItem(char id, @NotNull GuiItem item) {
@@ -98,17 +85,23 @@ public abstract class PageableGui extends LayoutGui {
             session.update();
         });
 
-        item((int) id, VariantGuiItem.valueOf(session -> session.<PageableGui.Metadata>meta().getPage() > 0, itemA, inactive));
+        item((int) id, VariantGuiItem.valueOf(session -> {
+            final PageableGui.Metadata metadata = session.meta();
+
+            return metadata.getPage() > 0;
+        }, itemA, inactive));
     }
 
     public static class Metadata extends LayoutGui.Metadata {
 
         int page = 0;
+        private int maxPage;
         private final Map<PageableGuiItem<?>, Integer> itemPage = new HashMap<>();
         private final Map<PageableGuiItem<?>, List<?>> itemList = new HashMap<>();
 
         public Metadata(@NotNull GuiSession session, @NotNull PageableGui gui) {
             super(session, gui);
+            this.maxPage = gui.maxPage(session);
         }
 
         public int getPage() {
@@ -123,13 +116,29 @@ public abstract class PageableGui extends LayoutGui {
             }
         }
 
-        private int getItemPage(@NotNull PageableGuiItem<?> item) {
+        public int getItemPage(@NotNull PageableGuiItem<?> item) {
             Integer page = this.itemPage.get(item);
             if (page == null) {
                 page = 0;
                 this.itemPage.put(item, page);
             }
             return page;
+        }
+
+        public int getMaxPage() {
+            return maxPage;
+        }
+
+        public int getMaxPage(@NotNull PageableGuiItem<?> item) {
+            if (item.isIndependent()) {
+                return getItemMaxPage(item);
+            } else {
+                return getMaxPage();
+            }
+        }
+
+        public int getItemMaxPage(@NotNull PageableGuiItem<?> item) {
+            return item.getGrid().maxPage(item, getSession());
         }
 
         @NotNull
@@ -147,10 +156,6 @@ public abstract class PageableGui extends LayoutGui {
             this.page = Math.max(0, page);
         }
 
-        public void setPage(@NotNull UnaryOperator<Integer> operator) {
-            setPage(operator.apply(getPage()));
-        }
-
         public void setPage(@NotNull PageableGuiItem<?> item, int page) {
             if (item.isIndependent()) {
                 setItemPage(item, page);
@@ -159,16 +164,24 @@ public abstract class PageableGui extends LayoutGui {
             }
         }
 
+        public void setItemPage(@NotNull PageableGuiItem<?> item, int page) {
+            this.itemPage.put(item, Math.max(0, page));
+        }
+
+        public void setPage(@NotNull UnaryOperator<Integer> operator) {
+            setPage(operator.apply(getPage()));
+        }
+
         public void setPage(@NotNull PageableGuiItem<?> item, @NotNull UnaryOperator<Integer> operator) {
             if (item.isIndependent()) {
-                setItemPage(item, operator.apply(getItemPage(item)));
+                setItemPage(item, operator);
             } else {
                 setPage(operator);
             }
         }
 
-        private void setItemPage(@NotNull PageableGuiItem<?> item, int page) {
-            this.itemPage.put(item, Math.max(0, page));
+        public void setItemPage(@NotNull PageableGuiItem<?> item, @NotNull UnaryOperator<Integer> operator) {
+            setItemPage(item, operator.apply(getItemPage(item)));
         }
     }
 }

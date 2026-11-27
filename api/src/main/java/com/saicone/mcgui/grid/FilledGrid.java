@@ -35,6 +35,16 @@ import java.util.List;
 public class FilledGrid implements PageGrid {
 
     @Override
+    public <E> int maxPage(@NotNull PageableGuiItem<E> item, @NotNull GuiSession session) {
+        final PageableGui.Metadata metadata = session.meta();
+
+        final int amount = metadata.getAmount(item.getId());
+        final List<E> list = metadata.getItemList(item);
+
+        return (list.size() - 1) / amount;
+    }
+
+    @Override
     public <E> @Nullable E element(@NotNull PageableGuiItem<E> item, @NotNull GuiSession session, int slot) {
         final PageableGui.Metadata metadata = session.meta();
 

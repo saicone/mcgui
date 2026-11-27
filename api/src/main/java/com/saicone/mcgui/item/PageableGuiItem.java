@@ -103,7 +103,7 @@ public abstract class PageableGuiItem<E> implements GuiItem {
     public boolean hasNext(@NotNull GuiSession session) {
         final PageableGui.Metadata metadata = session.meta();
 
-        return metadata.getItemList(this).size() > metadata.getAmount(getId()) * (metadata.getPage(this) + 1);
+        return metadata.getPage(this) < metadata.getMaxPage(this);
     }
 
     @Override

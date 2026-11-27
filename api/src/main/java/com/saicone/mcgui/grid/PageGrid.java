@@ -40,6 +40,8 @@ public interface PageGrid {
         return list;
     }
 
+    <E> int maxPage(@NotNull PageableGuiItem<E> item, @NotNull GuiSession session);
+
     @Nullable
     <E> E element(@NotNull PageableGuiItem<E> item, @NotNull GuiSession session, int slot);
 

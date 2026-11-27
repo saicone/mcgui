@@ -50,6 +50,20 @@ public abstract class SpacedGrid implements PageGrid {
     protected abstract int spaces();
 
     @Override
+    public <E> int maxPage(@NotNull PageableGuiItem<E> item, @NotNull GuiSession session) {
+        final PageableGui.Metadata metadata = session.meta();
+
+        final int amount = metadata.getAmount(item.getId());
+        final List<E> list = metadata.getItemList(item);
+
+        if (amount >= list.size()) {
+            return 0;
+        }
+
+        return (list.size() - amount - 1) / spaces() + 1;
+    }
+
+    @Override
     public <E> @Nullable E element(@NotNull PageableGuiItem<E> item, @NotNull GuiSession session, int slot) {
         final PageableGui.Metadata metadata = session.meta();
 
@@ -58,7 +72,7 @@ public abstract class SpacedGrid implements PageGrid {
             return null;
         }
 
-        index += metadata.getAmount(item.getId()) + (this.spaces() * metadata.getPage(item));
+        index += this.spaces() * metadata.getPage(item);
         final List<E> list = metadata.getItemList(item);
         if (index >= list.size()) {
             return null;
@@ -71,15 +85,14 @@ public abstract class SpacedGrid implements PageGrid {
     public @NotNull <E> List<E> subList(@NotNull PageableGuiItem<E> item, @NotNull GuiSession session) {
         final PageableGui.Metadata metadata = session.meta();
 
-        final int amount = metadata.getAmount(item.getId());
-        final int fromIndex = amount + (this.spaces() * metadata.getPage(item));
+        final int fromIndex = this.spaces() * metadata.getPage(item);
 
         final List<E> list = metadata.getItemList(item);
         if (fromIndex >= list.size()) {
             return List.of();
         }
 
-        final int toIndex = Math.min(list.size(), fromIndex + amount);
+        final int toIndex = Math.min(list.size(), fromIndex + metadata.getAmount(item.getId()));
 
         return list.subList(fromIndex, toIndex);
     }
