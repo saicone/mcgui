@@ -27,6 +27,8 @@ package com.saicone.mcgui.item.impl;
 import com.saicone.mcgui.item.ItemDisplay;
 import com.saicone.mcgui.session.GuiSession;
 import com.saicone.mcgui.text.TextDisplay;
+import com.saicone.mcgui.util.Lazy;
+import com.saicone.rtag.RtagItem;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -46,6 +48,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 @SuppressWarnings("deprecation")
 public class MetaItemDisplay extends AbstractItemDisplay {
+
+    protected static final Lazy<Boolean> USE_RTAG_API = Lazy.init(() -> {
+        try {
+            Class.forName("com.saicone.rtag.RtagItem");
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    });
 
     private static final ItemFlag[] ITEM_FLAGS = ItemFlag.values();
     private static final ItemFlag HIDE_ADDITIONAL_TOOLTIP = ITEM_FLAGS[5];
@@ -109,15 +120,18 @@ public class MetaItemDisplay extends AbstractItemDisplay {
             glowing(meta, glowing);
         }
 
+        Boolean customModelDataResult = null;
+        Boolean modelResult = null;
         if (model != null) {
             if (model.containsCustomModelData()) {
-                customModelData(meta, model);
+                customModelDataResult = customModelData(meta, model);
             }
             if (model.model() != null) {
-                model(meta, model.model());
+                modelResult = model(meta, model.model());
             }
         }
 
+        Boolean tooltipStyleResult = null;
         if (tooltip != null) {
             if (tooltip.flags() != null) {
                 meta.removeItemFlags(ItemFlag.values());
@@ -125,7 +139,7 @@ public class MetaItemDisplay extends AbstractItemDisplay {
             }
 
             if (tooltip.style() != null) {
-                tooltipStyle(meta, tooltip.style());
+                tooltipStyleResult = tooltipStyle(meta, tooltip.style());
             }
 
             if (tooltip.hide() != null) {
@@ -138,6 +152,32 @@ public class MetaItemDisplay extends AbstractItemDisplay {
         }
 
         item.setItemMeta(meta);
+
+        if (USE_RTAG_API.get()) {
+            RtagItem tag = null;
+            if (Boolean.FALSE.equals(customModelDataResult)) {
+                if (tag == null) {
+                    tag = new RtagItem(item);
+                }
+                tag.setCustomModelData(model.data());
+            }
+            if (Boolean.FALSE.equals(modelResult)) {
+                if (tag == null) {
+                    tag = new RtagItem(item);
+                }
+                tag.set(model.model().asString(), "components", "minecraft:item_model");
+            }
+            if (Boolean.FALSE.equals(tooltipStyleResult)) {
+                if (tag == null) {
+                    tag = new RtagItem(item);
+                }
+                tag.set(tooltip.style().asString(), "components", "minecraft:tooltip_style");
+            }
+            if (tag != null) {
+                item = tag.load();
+            }
+        }
+
         return item;
     }
 
@@ -174,7 +214,8 @@ public class MetaItemDisplay extends AbstractItemDisplay {
         }
     }
 
-    private void customModelData(@NotNull ItemMeta meta, @NotNull ItemDisplay.Model model) {
+    @Nullable
+    private Boolean customModelData(@NotNull ItemMeta meta, @NotNull ItemDisplay.Model model) {
         try {
             final CustomModelDataComponent component = meta.getCustomModelDataComponent();
 
@@ -196,25 +237,36 @@ public class MetaItemDisplay extends AbstractItemDisplay {
             }
 
             meta.setCustomModelDataComponent(component);
+            return true;
         } catch (Throwable t) {
             try {
                 if (model.data() != null) {
                     meta.setCustomModelData(model.data());
+                    return true;
                 }
-            } catch (Throwable ignored) { }
+            } catch (Throwable t1) {
+                return false;
+            }
+        }
+        return null;
+    }
+
+    private boolean model(@NotNull ItemMeta meta, @NotNull Key model) {
+        try {
+            meta.setItemModel(new NamespacedKey(model.namespace(), model.value()));
+            return true;
+        } catch (Throwable t) {
+            return false;
         }
     }
 
-    private void model(@NotNull ItemMeta meta, @NotNull Key model) {
-        try {
-            meta.setItemModel(new NamespacedKey(model.namespace(), model.value()));
-        } catch (Throwable ignored) { }
-    }
-
-    private void tooltipStyle(@NotNull ItemMeta meta, @NotNull Key tooltip) {
+    private boolean tooltipStyle(@NotNull ItemMeta meta, @NotNull Key tooltip) {
         try {
             meta.setTooltipStyle(new NamespacedKey(tooltip.namespace(), tooltip.value()));
-        } catch (Throwable ignored) { }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private void hideTooltip(@NotNull ItemMeta meta, boolean hide) {

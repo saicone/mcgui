@@ -158,7 +158,7 @@ public interface ItemDisplay {
         ItemDisplay build();
     }
 
-    class Model {
+    class Model implements Cloneable {
 
         private Integer data;
 
@@ -271,7 +271,7 @@ public interface ItemDisplay {
         }
     }
 
-    class Tooltip {
+    class Tooltip implements Cloneable {
 
         private List<ItemFlag> flags;
 

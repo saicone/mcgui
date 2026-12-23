@@ -55,7 +55,7 @@ public class ComponentItemDisplay extends AbstractItemDisplay {
             Key.key("minecraft:stored_enchantments"),
             Key.key("minecraft:dyed_color"),
             Key.key("minecraft:trim"),
-            Key.key("minecraft:stored_enchantments") // PaperMC only
+            Key.key("minecraft:stored_enchantments") // PaperMC only, this duplicate entry is only present to match with HideFlag#HIDE_STORED_ENCHANTS
     );
 
     public ComponentItemDisplay(
