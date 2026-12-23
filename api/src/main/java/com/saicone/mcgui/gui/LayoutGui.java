@@ -33,6 +33,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.UnknownNullability;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -237,6 +238,14 @@ public abstract class LayoutGui extends AbstractGui {
                     };
                 }
             };
+        }
+
+        @UnknownNullability
+        public Integer getFirstSlot(char id) {
+            for (Integer slot : getSlots(id)) {
+                return slot;
+            }
+            return null;
         }
 
         public int getIndex(int slot) {
