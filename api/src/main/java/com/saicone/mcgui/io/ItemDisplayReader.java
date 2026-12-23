@@ -56,11 +56,12 @@ public class ItemDisplayReader extends AbstractReader<ItemDisplay> {
     });
 
     @UnknownNullability
+    @SuppressWarnings("unchecked")
     public static ItemDisplay read(@Nullable Object object) {
         if (object instanceof ConfigurationSection section) {
             return read(section);
         } else if (object instanceof Map<?, ?> map) {
-            return read(map);
+            return read((Map<String, Object>) map);
         } else {
             return null;
         }
