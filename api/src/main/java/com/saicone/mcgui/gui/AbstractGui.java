@@ -28,13 +28,15 @@ import com.saicone.mcgui.session.GuiHolder;
 import com.saicone.mcgui.session.GuiSession;
 import com.saicone.mcgui.item.GuiItem;
 import com.saicone.mcgui.util.InventoryCreator;
+import com.saicone.mcgui.util.Items;
 import net.kyori.adventure.text.Component;
+import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,6 +44,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -215,44 +218,135 @@ public abstract class AbstractGui implements Gui, InventoryInputBroker {
     public void onInputClick(@NotNull GuiHolder holder, @NotNull InventoryClickEvent event) {
         final GuiSession session = holder.session();
         session.sync(() -> {
-            if (has(Flag.READ_ONLY) && (!(event.getClickedInventory() instanceof PlayerInventory) || event.isShiftClick())) {
-                event.setCancelled(true);
-            }
             onPreClick(session, event);
-            final GuiItem item = getItem(holder, event.getRawSlot());
-            if (item != null) {
-                if (item.isInteractable()) {
-                    event.setCancelled(false);
-                }
-                item.onClick(session, event);
+
+            if (event.getRawSlot() < holder.inventory().getSize()) {
+                onInputClickDirect(session, holder, event);
+            } else if (event.isShiftClick()) {
+                onInputClickShift(session, holder, event);
+            } else if (event.getAction() == InventoryAction.COLLECT_TO_CURSOR) {
+                onInputClickCollect(session, holder, event);
             }
+
             onClick(session, event);
         });
+    }
+
+    protected void onInputClickDirect(@NotNull GuiSession session, @NotNull GuiHolder holder, @NotNull InventoryClickEvent event) {
+        final GuiItem item = getItem(holder, event.getRawSlot());
+        if (item != null) {
+            final Boolean interactable = item.isInteractable();
+            if (Boolean.TRUE.equals(interactable)) {
+                event.setCancelled(false);
+            } else if (Boolean.FALSE.equals(interactable) || has(Flag.READ_ONLY)) {
+                event.setCancelled(true);
+            }
+
+            item.onClick(session, event);
+        } else if (has(Flag.READ_ONLY)) {
+            event.setCancelled(true);
+        }
+    }
+
+    protected void onInputClickShift(@NotNull GuiSession session, @NotNull GuiHolder holder, @NotNull InventoryClickEvent event) {
+        final ItemStack currentItem = event.getCurrentItem();
+        if (Items.isEmpty(currentItem)) {
+            return;
+        }
+
+        int remaining = currentItem.getAmount();
+
+        final Map<Integer, Integer> slots = new LinkedHashMap<>();
+        InteractState cancelled = InteractState.NONE;
+
+        for (int slot = 0; slot < holder.inventory().getSize() && remaining > 0; slot++) {
+            final ItemStack base = holder.inventory().getItem(slot);
+            final int amount = Items.shiftAmount(base, currentItem, remaining);
+            if (amount != 0) {
+                remaining -= amount;
+
+                final GuiItem item = getItem(holder, slot);
+                if (item != null) {
+                    slots.put(slot, amount);
+                    cancelled = cancelled.merge(InteractState.ifNotTristate(item.isInteractable()));
+                }
+            }
+        }
+
+        if (cancelled != InteractState.NONE) {
+            if (cancelled == InteractState.TRUE || (cancelled == InteractState.FOUND && has(Flag.READ_ONLY))) {
+                event.setCancelled(true);
+            } else {
+                for (Map.Entry<Integer, Integer> entry : slots.entrySet()) {
+                    final int slot = entry.getKey();
+                    final int amount = entry.getValue();
+
+                    final GuiItem item = getItem(holder, slot);
+                    item.onMove(session, event, slot, amount);
+                }
+            }
+        }
+    }
+
+    protected void onInputClickCollect(@NotNull GuiSession session, @NotNull GuiHolder holder, @NotNull InventoryClickEvent event) {
+        final ItemStack cursor = event.getCursor();
+        if (Items.isEmpty(cursor)) {
+            return;
+        }
+
+        int space = cursor.getMaxStackSize() - cursor.getAmount();
+        if (space <= 0) {
+            return;
+        }
+
+        final Map<Integer, Integer> slots = new LinkedHashMap<>();
+        InteractState cancelled = InteractState.NONE;
+
+        for (int slot = 0; slot < holder.inventory().getSize() && space > 0; slot++) {
+            final ItemStack base = holder.inventory().getItem(slot);
+            final int amount = Items.collectAmount(base, cursor, space);
+            if (amount != 0) {
+                space -= amount;
+
+                final GuiItem item = getItem(holder, slot);
+                if (item != null) {
+                    slots.put(slot, -amount);
+                    cancelled = cancelled.merge(InteractState.ifNotTristate(item.isInteractable()));
+                }
+            }
+        }
+
+        if (cancelled != InteractState.NONE) {
+            if (cancelled == InteractState.TRUE || (cancelled == InteractState.FOUND && has(Flag.READ_ONLY))) {
+                event.setCancelled(true);
+            } else {
+                for (Map.Entry<Integer, Integer> entry : slots.entrySet()) {
+                    final int slot = entry.getKey();
+                    final int amount = entry.getValue();
+
+                    final GuiItem item = getItem(holder, slot);
+                    item.onMove(session, event, slot, amount);
+                }
+            }
+        }
     }
 
     @Override
     public void onInputDrag(@NotNull GuiHolder holder, @NotNull InventoryDragEvent event) {
         final GuiSession session = holder.session();
         session.sync(() -> {
-            DragState cancelled = DragState.NONE;
+            InteractState cancelled = InteractState.NONE;
             for (int slot : event.getRawSlots()) {
                 if (slot < holder.inventory().getSize()) {
                     final GuiItem item = getItem(holder, slot);
                     if (item != null) {
-                        final Boolean interactable = item.isInteractable();
-                        if (interactable == null) {
-                            cancelled = cancelled.merge(DragState.FOUND);
-                        } else if (interactable) {
-                            cancelled = cancelled.merge(DragState.FALSE);
-                        } else {
-                            cancelled = cancelled.merge(DragState.TRUE);
-                        }
+                        cancelled = cancelled.merge(InteractState.ifNotTristate(item.isInteractable()));
                     }
                 }
             }
 
-            if (cancelled != DragState.NONE) {
-                if (cancelled == DragState.TRUE || (cancelled == DragState.FOUND && has(Flag.READ_ONLY))) {
+            if (cancelled != InteractState.NONE) {
+                if (cancelled == InteractState.TRUE || (cancelled == InteractState.FOUND && has(Flag.READ_ONLY))) {
                     event.setCancelled(true);
                 } else {
                     for (int slot : event.getRawSlots()) {
@@ -270,18 +364,40 @@ public abstract class AbstractGui implements Gui, InventoryInputBroker {
         });
     }
 
-    public enum DragState {
+    public enum InteractState {
         NONE,
         FALSE,
         FOUND,
         TRUE;
 
         @NotNull
-        public DragState merge(@NotNull DragState state) {
+        public AbstractGui.InteractState merge(@NotNull AbstractGui.InteractState state) {
             if (this.ordinal() > state.ordinal()) {
                 return this;
             } else {
                 return state;
+            }
+        }
+
+        @NotNull
+        public static InteractState ifTristate(@Nullable Boolean interactable) {
+            if (interactable == null) {
+                return InteractState.FOUND;
+            } else if (interactable) {
+                return InteractState.TRUE;
+            } else {
+                return InteractState.FALSE;
+            }
+        }
+
+        @NotNull
+        public static InteractState ifNotTristate(@Nullable Boolean interactable) {
+            if (interactable == null) {
+                return InteractState.FOUND;
+            } else if (interactable) {
+                return InteractState.FALSE;
+            } else {
+                return InteractState.TRUE;
             }
         }
     }

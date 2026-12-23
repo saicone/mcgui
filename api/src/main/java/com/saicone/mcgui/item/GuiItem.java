@@ -24,6 +24,7 @@
 package com.saicone.mcgui.item;
 
 import com.saicone.mcgui.session.GuiSession;
+import com.saicone.mcgui.util.Items;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Material;
@@ -117,7 +118,7 @@ public interface GuiItem {
         return new GuiItem() {
             @Override
             public @NotNull ItemStack display(@NotNull GuiSession session, int slot) {
-                return display == null ? Static.EMPTY_ITEM : display;
+                return display == null ? Items.empty() : display;
             }
 
             @Override
@@ -173,6 +174,10 @@ public interface GuiItem {
         onInteract(session, event, event.getRawSlot());
     }
 
+    default void onMove(@NotNull GuiSession session, @NotNull InventoryClickEvent event, int slot, int amount) {
+        onInteract(session, event, slot);
+    }
+
     default void onDrag(@NotNull GuiSession session, @NotNull InventoryDragEvent event, int slot) {
         onInteract(session, event, slot);
     }
@@ -194,11 +199,10 @@ public interface GuiItem {
 
     class Static {
 
-        public static final ItemStack EMPTY_ITEM = new ItemStack(Material.AIR);
         private static final GuiItem EMPTY = new GuiItem() {
             @Override
             public @NotNull ItemStack display(@NotNull GuiSession session, int slot) {
-                return EMPTY_ITEM;
+                return ItemStack.empty();
             }
         };
     }

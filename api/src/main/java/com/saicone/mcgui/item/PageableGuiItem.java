@@ -26,6 +26,7 @@ package com.saicone.mcgui.item;
 import com.saicone.mcgui.gui.PageableGui;
 import com.saicone.mcgui.session.GuiSession;
 import com.saicone.mcgui.grid.PageGrid;
+import com.saicone.mcgui.util.Items;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -110,7 +111,7 @@ public abstract class PageableGuiItem<E> implements GuiItem {
     public @NotNull ItemStack display(@NotNull GuiSession session, int slot) {
         final E element = getGrid().element(this, session, slot);
         if (element == null) {
-            return Static.EMPTY_ITEM;
+            return Items.empty();
         }
         return display(session, slot, element);
     }
