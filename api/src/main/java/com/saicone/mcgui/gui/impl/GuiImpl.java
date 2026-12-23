@@ -29,6 +29,7 @@ import com.saicone.mcgui.session.GuiSession;
 import net.kyori.adventure.text.Component;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -48,6 +49,7 @@ public class GuiImpl extends AbstractGui {
     private final BiConsumer<GuiSession, InventoryCloseEvent> onClose;
     private final BiConsumer<GuiSession, InventoryClickEvent> onPreClick;
     private final BiConsumer<GuiSession, InventoryClickEvent> onClick;
+    private final BiConsumer<GuiSession, InventoryDragEvent> onDrag;
 
     public GuiImpl(
             @NotNull InventoryType type,
@@ -58,6 +60,7 @@ public class GuiImpl extends AbstractGui {
             @Nullable BiConsumer<GuiSession, InventoryCloseEvent> onClose,
             @Nullable BiConsumer<GuiSession, InventoryClickEvent> onPreClick,
             @Nullable BiConsumer<GuiSession, InventoryClickEvent> onClick,
+            @Nullable BiConsumer<GuiSession, InventoryDragEvent> onDrag,
             @NotNull Set<Flag> flags) {
         super(type, items, flags);
         this.title = title;
@@ -66,6 +69,7 @@ public class GuiImpl extends AbstractGui {
         this.onClose = onClose;
         this.onPreClick = onPreClick;
         this.onClick = onClick;
+        this.onDrag = onDrag;
     }
 
     @Override
@@ -105,6 +109,13 @@ public class GuiImpl extends AbstractGui {
     protected void onClick(@NotNull GuiSession session, @NotNull InventoryClickEvent event) {
         if (this.onClick != null) {
             this.onClick.accept(session, event);
+        }
+    }
+
+    @Override
+    protected void onDrag(@NotNull GuiSession session, @NotNull InventoryDragEvent event) {
+        if (this.onDrag != null) {
+            this.onDrag.accept(session, event);
         }
     }
 }

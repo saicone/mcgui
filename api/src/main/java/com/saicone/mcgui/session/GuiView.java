@@ -38,6 +38,12 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.Arrays;
 
+/**
+ * An encapsulated {@link InventoryView} object, to use the class across versions.<br>
+ * The reflection usage in this class is specifically made to be fragile.
+ *
+ * @author Rubenicos
+ */
 @SuppressWarnings("all")
 public class GuiView {
 

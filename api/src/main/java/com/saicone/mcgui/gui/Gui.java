@@ -31,6 +31,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 import org.jetbrains.annotations.Contract;
@@ -247,6 +248,10 @@ public interface Gui {
         @NotNull
         @Contract("_ -> this")
         T onClick(@NotNull BiConsumer<GuiSession, InventoryClickEvent> onClick);
+
+        @NotNull
+        @Contract("_ -> this")
+        T onDrag(@NotNull BiConsumer<GuiSession, InventoryDragEvent> onDrag);
 
         @NotNull
         @Contract("_ -> this")

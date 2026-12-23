@@ -29,6 +29,7 @@ import com.saicone.mcgui.session.GuiSession;
 import net.kyori.adventure.text.Component;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.jetbrains.annotations.NotNull;
 
@@ -58,6 +59,7 @@ public class GuiBuilderImpl implements Gui.Builder<GuiBuilderImpl> {
     private BiConsumer<GuiSession, InventoryCloseEvent> onClose = null;
     private BiConsumer<GuiSession, InventoryClickEvent> onPreClick = null;
     private BiConsumer<GuiSession, InventoryClickEvent> onClick = null;
+    private BiConsumer<GuiSession, InventoryDragEvent> onDrag = null;
 
     // Options
     private final Set<Gui.Flag> flags = new HashSet<>();
@@ -128,6 +130,12 @@ public class GuiBuilderImpl implements Gui.Builder<GuiBuilderImpl> {
     }
 
     @Override
+    public @NotNull GuiBuilderImpl onDrag(@NotNull BiConsumer<GuiSession, InventoryDragEvent> onDrag) {
+        this.onDrag = onDrag;
+        return this;
+    }
+
+    @Override
     public @NotNull GuiBuilderImpl flags(@NotNull Gui.Flag... flags) {
         Collections.addAll(this.flags, flags);
         return this;
@@ -136,11 +144,11 @@ public class GuiBuilderImpl implements Gui.Builder<GuiBuilderImpl> {
     @Override
     public @NotNull Gui build() {
         if (this.layout != null) {
-            return new LayoutGuiImpl(this.type, this.title, this.layout, this.items, this.onPreOpen, this.onOpen, this.onClose, this.onPreClick, this.onClick, this.flags);
+            return new LayoutGuiImpl(this.type, this.title, this.layout, this.items, this.onPreOpen, this.onOpen, this.onClose, this.onPreClick, this.onClick, this.onDrag, this.flags);
         } else if (this.size != null) {
-            return new SimpleGuiImpl(this.title, this.size, this.items, this.onPreOpen, this.onOpen, this.onClose, this.onPreClick, this.onClick, this.flags);
+            return new SimpleGuiImpl(this.title, this.size, this.items, this.onPreOpen, this.onOpen, this.onClose, this.onPreClick, this.onClick, this.onDrag, this.flags);
         } else {
-            return new GuiImpl(this.type, this.title, this.items, this.onPreOpen, this.onOpen, this.onClose, this.onPreClick, this.onClick, this.flags);
+            return new GuiImpl(this.type, this.title, this.items, this.onPreOpen, this.onOpen, this.onClose, this.onPreClick, this.onClick, this.onDrag, this.flags);
         }
     }
 }

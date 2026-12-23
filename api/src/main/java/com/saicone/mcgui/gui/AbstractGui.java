@@ -90,6 +90,10 @@ public abstract class AbstractGui implements Gui, InventoryInputBroker {
         // empty default method
     }
 
+    protected void onDrag(@NotNull GuiSession session, @NotNull InventoryDragEvent event) {
+        // empty default method
+    }
+
     @Override
     public boolean has(@NotNull Flag flag) {
         return flags.contains(flag);
@@ -217,6 +221,9 @@ public abstract class AbstractGui implements Gui, InventoryInputBroker {
             onPreClick(session, event);
             final GuiItem item = getItem(holder, event.getRawSlot());
             if (item != null) {
+                if (item.isInteractable()) {
+                    event.setCancelled(false);
+                }
                 item.onClick(session, event);
             }
             onClick(session, event);
@@ -227,14 +234,55 @@ public abstract class AbstractGui implements Gui, InventoryInputBroker {
     public void onInputDrag(@NotNull GuiHolder holder, @NotNull InventoryDragEvent event) {
         final GuiSession session = holder.session();
         session.sync(() -> {
-            if (has(Flag.READ_ONLY)) {
-                for (int slot : event.getRawSlots()) {
-                    if (slot < holder.inventory().getSize()) {
-                        event.setCancelled(true);
-                        break;
+            DragState cancelled = DragState.NONE;
+            for (int slot : event.getRawSlots()) {
+                if (slot < holder.inventory().getSize()) {
+                    final GuiItem item = getItem(holder, slot);
+                    if (item != null) {
+                        final Boolean interactable = item.isInteractable();
+                        if (interactable == null) {
+                            cancelled = cancelled.merge(DragState.FOUND);
+                        } else if (interactable) {
+                            cancelled = cancelled.merge(DragState.FALSE);
+                        } else {
+                            cancelled = cancelled.merge(DragState.TRUE);
+                        }
                     }
                 }
             }
+
+            if (cancelled != DragState.NONE) {
+                if (cancelled == DragState.TRUE || (cancelled == DragState.FOUND && has(Flag.READ_ONLY))) {
+                    event.setCancelled(true);
+                } else {
+                    for (int slot : event.getRawSlots()) {
+                        if (slot < holder.inventory().getSize()) {
+                            final GuiItem item = getItem(holder, slot);
+                            if (item != null) {
+                                item.onDrag(session, event, slot);
+                            }
+                        }
+                    }
+                }
+            }
+
+            onDrag(session, event);
         });
+    }
+
+    public enum DragState {
+        NONE,
+        FALSE,
+        FOUND,
+        TRUE;
+
+        @NotNull
+        public DragState merge(@NotNull DragState state) {
+            if (this.ordinal() > state.ordinal()) {
+                return this;
+            } else {
+                return state;
+            }
+        }
     }
 }

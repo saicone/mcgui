@@ -28,6 +28,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
@@ -155,11 +157,24 @@ public interface GuiItem {
         };
     }
 
+    @Nullable
+    default Boolean isInteractable() {
+        return null;
+    }
+
     @NotNull
     ItemStack display(@NotNull GuiSession session, int slot);
 
-    default void onClick(@NotNull GuiSession session, @NotNull InventoryClickEvent event) {
+    default void onInteract(@NotNull GuiSession session, @NotNull InventoryInteractEvent event, int slot) {
         // empty default method
+    }
+
+    default void onClick(@NotNull GuiSession session, @NotNull InventoryClickEvent event) {
+        onInteract(session, event, event.getRawSlot());
+    }
+
+    default void onDrag(@NotNull GuiSession session, @NotNull InventoryDragEvent event, int slot) {
+        onInteract(session, event, slot);
     }
 
     @NotNull
